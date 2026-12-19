@@ -1,200 +1,180 @@
 import Toybox.Application;
 import Toybox.Attention;
+import Toybox.Background;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
+// Shortcut to the running app for views and delegates
+function getWorkdayApp() as SequenceAlertsApp {
+    return Application.getApp() as SequenceAlertsApp;
+}
+
+// Tracks a 10 hour day. The class is loaded by the background service too,
+// so foreground-only work happens in getInitialView, not onStart.
+(:background)
 class SequenceAlertsApp extends Application.AppBase {
-    var currentTimer as Timer.Timer?;
-    var isActive as Boolean = false;
-    var isLoopEnabled as Boolean = false;
-    var currentSeq as Array?;
-    var inSeconds as Number?;
-    var currentIndex as Number?;
-    var secSum as Number?;
-    
+    var day;                        // Dictionary from WorkdayRules.newDay, or null
     var baseView;
 
-    // This is the constructor for the class
+    private var _timer;
+    private var _isBackground as Boolean = false;
+    private var _openPromptKind as Number = -1;
+    private var _pendingPicker as Boolean = false;
+
     function initialize() {
-        System.println("Initializing App Class");
-
         AppBase.initialize();
-        
-        System.println("---initialization complete");
     }
 
-    // onStart() is called on application start up
     function onStart(state as Dictionary?) as Void {
-        // Example Fibonacci sequence in minutes
-        System.println("Starting App - setting class fields");
-        
-        currentIndex = 0;
-        currentSeq = constVar.generic;
-        inSeconds = constVar.secondsInMinutes;
-        secSum = 0;
-        currentTimer = new Timer.Timer();
-
-        System.println("---start complete");
     }
 
-    // onStop() is called when your application is exiting
     function onStop(state as Dictionary?) as Void {
-        System.println("Closing App");
-
-        if (isActive) {
-            System.println("Stopping timer");
-            currentTimer.stop();
+        if (_isBackground) {
+            return;
         }
-
-        System.println("--- closed app");
+        if (_timer != null) {
+            _timer.stop();
+        }
+        // Keep prompting while the app is closed
+        if (isActive()) {
+            Background.registerForTemporalEvent(new Time.Duration(constVar.BG_INTERVAL));
+        }
     }
 
-    // Return the initial view of your application
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        System.println("---Return App Base View");
-        
+        // The app prompts by itself while it is open
+        Background.deleteTemporalEvent();
+
+        day = Application.Storage.getValue(constVar.KEY_DAY);
         baseView = new SequenceAlertsView();
+
+        _timer = new Timer.Timer();
+        _timer.start(method(:tick), 1000, true);
 
         return [ baseView, new SequenceAlertsDelegate() ];
     }
-    
-    function getApp() as SequenceAlertsApp {
-        System.println("---Return Application Base");
 
-        return Application.getApp() as SequenceAlertsApp;
+    function getServiceDelegate() as [System.ServiceDelegate] {
+        _isBackground = true;
+        return [ new WorkdayServiceDelegate() ];
     }
-    
-    // Handle menu button press - needed for API level compatibility
-    function onMenu() as Boolean {
-        System.println("On Menu when the Menu button is pressed.");
-        
-        var menu = new SequenceAlertsSettingsMenu();
-        var menuDelegate = new SequenceAlertsMenuDelegate();
-        
-        WatchUi.pushView(menu, menuDelegate, WatchUi.SLIDE_UP);
-        System.println("---pushing the menu for app base");
-        return true;
+
+    function isActive() as Boolean {
+        return WorkdayRules.isActive(day);
     }
-    
-    // Start the timer sequence
-    function startSequence() as Boolean {
-        System.println("Starting Timer Sequence");
-        
-        if (isActive) {
-            return false;
+
+    // Starts a new 10 hour day in Variable time
+    function startDay() as Void {
+        day = WorkdayRules.newDay(WorkdayRules.nowSec());
+        save();
+        refresh();
+    }
+
+    // Ends the day early (from the settings menu)
+    function endDayNow() as Void {
+        if (!isActive()) {
+            return;
         }
-        
-        currentIndex = 0;
-        isActive = true;
-
-        // Convert minutes to seconds
-        secSum = currentSeq[currentIndex] * inSeconds; 
-        
-        // Update the view to show first countdown
-        baseView.updateCountdown( secSum, currentSeq[currentIndex]);
-        
-        // Start a timer that ticks every second
-        currentTimer.start(method(:timerCallback), 1000, true);
-
-        System.println("---timer sequence has started");
-        return true;
+        WorkdayRules.closeDay(day, WorkdayRules.nowSec());
+        save();
+        refresh();
     }
-    
-    // Stop the timer sequence
-    function stopSequence() as Boolean {
-        System.println("Stop timer sequence");
-        if (isActive) {
-            currentTimer.stop();
-            isActive = false;
-            baseView.showStoppedState();
-            return true;
+
+    function switchCategory(cat as Number) as Void {
+        if (!isActive()) {
+            return;
         }
-        System.println("---timer sequence has stopped");
-        return false;
+        WorkdayRules.applySwitch(day, cat, WorkdayRules.nowSec(), WorkdayRules.travelHomeSec());
+        save();
+        refresh();
     }
-    
-    // Timer callback function that runs every second
-    function timerCallback() as Void {
-        System.println("Callback to timer");
-        
-        secSum--;
-        
-        // Update the view with the new time
-        baseView.updateCountdown(secSum, currentSeq[currentIndex]);
-        
-        // If the timer reaches zero, trigger the alarm and move to next number in sequence
-        if (secSum <= 0) {
-            triggerAlarm();
-            
-            // Move to the next number in the sequence
-            currentIndex++;
-            
-            // If we've completed the sequence, check if loop is enabled
-            if (currentIndex >= currentSeq.size()) {
-                // If loop is enabled, restart the sequence
-                if (isLoopEnabled) {
-                    currentIndex = 0;
-                    secSum = currentSeq[currentIndex] * inSeconds;
-                    baseView.updateCountdown(secSum, currentSeq[currentIndex]);
-                    return;
+
+    function showCategoryMenu() as Void {
+        if (!isActive()) {
+            return;
+        }
+        WatchUi.pushView(new CategoryMenu(day[constVar.KEY_CURRENT] as Number), new CategoryMenuDelegate(), WatchUi.SLIDE_UP);
+    }
+
+    // Runs every second while the app is open
+    function tick() as Void {
+        if (_pendingPicker) {
+            _pendingPicker = false;
+            showCategoryMenu();
+        }
+
+        var prompt = WorkdayRules.duePrompt(day, WorkdayRules.nowSec());
+        if (prompt != null) {
+            var dueAt = prompt[:dueAt] as Number;
+            if (dueAt != (day[constVar.KEY_LAST_FIRED] as Number)) {
+                day[constVar.KEY_LAST_FIRED] = dueAt;
+                var kind = prompt[:kind] as Number;
+                if (kind == constVar.PROMPT_DAY_END) {
+                    WorkdayRules.closeDay(day, dueAt);
+                    alert();
                 } else {
-                    // Otherwise, stop the timer
-                    currentTimer.stop();
-                    isActive = false;
-                    baseView.showCompletedState();
-                    return;
+                    showPrompt(kind);
                 }
+                save();
             }
-            
-            // Start the next interval
-            secSum = currentSeq[currentIndex] * inSeconds; // Convert minutes to seconds
         }
 
-        System.println("---timercallback complete");
+        refresh();
     }
-    
-    // Trigger the alarm with vibration and display alert
-    function triggerAlarm() as Void {
-        System.println("Trigger and alarm based on the device");
-        
+
+    // Called by PromptDelegate with the user's answer
+    function onPromptAnswered(kind as Number, yes as Boolean) as Void {
+        _openPromptKind = -1;
+        if (yes) {
+            if (kind == constVar.PROMPT_BACK_TO_WORK) {
+                switchCategory(constVar.CAT_WORK);
+            } else if (kind == constVar.PROMPT_TRAVEL_OUT || kind == constVar.PROMPT_TRAVEL_HOME) {
+                switchCategory(constVar.CAT_TRAVEL);
+            } else if (kind == constVar.PROMPT_TAKE_BREAK) {
+                switchCategory(constVar.CAT_BREAK);
+            }
+        } else if (kind == constVar.PROMPT_STILL_TRAVELING) {
+            // Ask what they are doing instead; pushed on the next tick,
+            // after the confirmation has closed
+            _pendingPicker = true;
+        }
+    }
+
+    // The main view is back on top, so no prompt is showing
+    function onMainViewShown() as Void {
+        _openPromptKind = -1;
+    }
+
+    private function showPrompt(kind as Number) as Void {
+        alert();
+        // The same question is still on screen: the vibration is the reminder
+        if (_openPromptKind == kind) {
+            return;
+        }
+        _openPromptKind = kind;
+        WatchUi.pushView(new WatchUi.Confirmation(constVar.PROMPT_TEXT[kind]), new PromptDelegate(kind), WatchUi.SLIDE_UP);
+    }
+
+    private function alert() as Void {
         if (Attention has :vibrate) {
-            System.println("Vibrate is an option");
-            Attention.vibrate([new Attention.VibeProfile(50, 1000)]);
+            Attention.vibrate([
+                new Attention.VibeProfile(75, 400),
+                new Attention.VibeProfile(0, 200),
+                new Attention.VibeProfile(75, 400)
+            ]);
         }
-        
-        // Show alert on screen
-        baseView.showAlert(currentIndex, currentSeq.size());
-        
-        // If there's another interval, show what's coming next
-        if (currentIndex < currentSeq.size() - 1) {
-            System.println("Updating index on current seq");
-            var currentIndexValue = currentSeq[currentIndex];
-            baseView.showNextInterval(currentIndexValue);
-        }
-        System.println("---alarm has been triggered");
     }
-    
-    // Allow user to customize the sequence
-    function setSequence(newSequence as Array) as Void {
-        System.println("Set Sequence for the next alarms");
-        
-        if (!isActive && newSequence != null && newSequence.size() > 0) {
-            currentSeq = newSequence;
-            baseView.updateSequenceDisplay(currentSeq);
-        }
 
-        System.println("---sequence has been set");
+    private function save() as Void {
+        Application.Storage.setValue(constVar.KEY_DAY, day);
     }
-    
-    // Toggle loop state
-    function toggleLoop() as Void {
-        System.println("Toggle loop state");
-        
-        isLoopEnabled = !isLoopEnabled;
-        baseView.updateLoopIndicator();
-        
-        System.println("---loop state toggled: " + isLoopEnabled);
+
+    private function refresh() as Void {
+        if (baseView != null) {
+            baseView.refresh(WorkdayRules.nowSec());
+        }
     }
 }

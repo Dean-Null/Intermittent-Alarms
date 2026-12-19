@@ -1,0 +1,11 @@
+<settings>
+    <setting propertyKey="@Properties.promptsEnabled" title="@Strings.SettingPrompts">
+        <settingConfig type="boolean" />
+    </setting>
+    <setting propertyKey="@Properties.travelOutTime" title="@Strings.SettingTravelOut">
+        <settingConfig type="numeric" min="0" max="2359" />
+    </setting>
+    <setting propertyKey="@Properties.travelHomeTime" title="@Strings.SettingTravelHome">
+        <settingConfig type="numeric" min="0" max="2359" />
+    </setting>
+</settings>

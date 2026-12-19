@@ -1,33 +1,49 @@
 <layout id="StartLayout" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <bitmap 
-        id="ImageCenter" 
-        x="center" y="20"
-        filename="../drawables/activityIconWorking.png" 
-    />
-    <label
-        id="LabelActivity" 
-        x="center" y="140" 
-        text="@Strings.Activity" 
-        color="Graphics.COLOR_WHITE" 
-        justification="Graphics.TEXT_JUSTIFY_CENTER" 
-    />
-    <label
-        id="LabelSequence" 
-        x="center" y="210" 
-        font="Graphics.FONT_TINY" 
-        color="Graphics.COLOR_LT_GRAY" 
-        justification="Graphics.TEXT_JUSTIFY_CENTER" 
-    />
     <bitmap
-        id="LabelLoop" 
-        x="center" y="235" 
-        filename="../drawables/loopInactive.png" 
+        id="ImageCenter"
+        x="center" y="16"
+        filename="../drawables/activityIconPlanning.png"
     />
-    <label 
-        id="LabelTimer" 
-        x="center" y="330" 
-        font="Graphics.FONT_LARGE" 
-        color="Graphics.COLOR_WHITE" 
-        justification="Graphics.TEXT_JUSTIFY_CENTER" 
-        />
+    <label
+        id="LabelActivity"
+        x="center" y="146"
+        font="Graphics.FONT_MEDIUM"
+        color="Graphics.COLOR_WHITE"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
+    <label
+        id="LabelBlock"
+        x="center" y="192"
+        font="Graphics.FONT_SMALL"
+        color="Graphics.COLOR_LT_GRAY"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
+    <label
+        id="LabelTally1"
+        x="center" y="236"
+        font="Graphics.FONT_XTINY"
+        color="Graphics.COLOR_LT_GRAY"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
+    <label
+        id="LabelTally2"
+        x="center" y="264"
+        font="Graphics.FONT_XTINY"
+        color="Graphics.COLOR_LT_GRAY"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
+    <label
+        id="LabelTimer"
+        x="center" y="296"
+        font="Graphics.FONT_LARGE"
+        color="Graphics.COLOR_WHITE"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
+    <label
+        id="LabelCaption"
+        x="center" y="358"
+        font="Graphics.FONT_XTINY"
+        color="Graphics.COLOR_LT_GRAY"
+        justification="Graphics.TEXT_JUSTIFY_CENTER"
+    />
 </layout>

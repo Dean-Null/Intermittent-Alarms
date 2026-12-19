@@ -1,0 +1,6 @@
+<properties>
+    <property id="promptsEnabled" type="boolean">true</property>
+    <!-- Times of day as HHMM numbers: 900 = 9:00, 1500 = 15:00 -->
+    <property id="travelOutTime" type="number">900</property>
+    <property id="travelHomeTime" type="number">1500</property>
+</properties>

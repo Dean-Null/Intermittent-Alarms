@@ -1,48 +1,69 @@
+import Toybox.Application;
 import Toybox.Lang;
-import Toybox.System;
 import Toybox.WatchUi;
 
-// Menu input delegate
-class SequenceAlertsMenuDelegate extends WatchUi.Menu2InputDelegate {
+// Activity picker: switch to the selected category
+class CategoryMenuDelegate extends WatchUi.Menu2InputDelegate {
+
     function initialize() {
-        System.println("Initializing Menu Delegate");
-
         Menu2InputDelegate.initialize();
-
-        System.println("---menu delegate initialized");
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
-        System.println("Menu item selected");
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        getWorkdayApp().switchCategory(item.getId() as Number);
+    }
+}
 
-        var id = item.getId();
-        setArray(id);
+class SequenceAlertsSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-        System.println("---menu item selection handled");
+    function initialize() {
+        Menu2InputDelegate.initialize();
     }
 
-    function setArray(id) as Void {
-        System.println("Set Sequence Array");
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId();
+        var app = getWorkdayApp();
 
-        switch (id) {
-            case constVar.strFib:
-                Application.getApp().setSequence(constVar.fibonacci);
-                break;
-
-            case constVar.strCountUp:
-                Application.getApp().setSequence(constVar.countingUp);
-                break;
-
-            case constVar.strCountDown:
-                Application.getApp().setSequence(constVar.countingDown);
-                break;
-
-            case constVar.strGeneric:
-                Application.getApp().setSequence(constVar.generic);
-                break;
+        if (id == :prompts) {
+            Application.Properties.setValue(constVar.PROP_PROMPTS, (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :travelOut) {
+            pushTimeMenu(item, constVar.TXT_TRAVEL_OUT, constVar.PROP_TRAVEL_OUT, 6 * 60, 11 * 60);
+        } else if (id == :travelHome) {
+            pushTimeMenu(item, constVar.TXT_TRAVEL_HOME, constVar.PROP_TRAVEL_HOME, 13 * 60, 19 * 60);
+        } else if (id == :endDay) {
+            WatchUi.pushView(
+                new WatchUi.Confirmation(constVar.TXT_CONFIRM_END_DAY),
+                new ConfirmActionDelegate(app.method(:endDayNow)),
+                WatchUi.SLIDE_UP);
+        } else if (id == :skip) {
+            WorkdayRules.debugSkip(900);
+            app.tick();
         }
-        
+    }
+
+    private function pushTimeMenu(item as WatchUi.MenuItem, title as String, key as String,
+                                  fromMin as Number, toMin as Number) as Void {
+        var current = Application.Properties.getValue(key) as Number;
+        WatchUi.pushView(new TimeMenu(title, fromMin, toMin, current), new TimeMenuDelegate(key, item), WatchUi.SLIDE_LEFT);
+    }
+}
+
+// Saves the chosen time and updates the settings item's sub-label
+class TimeMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _key as String;
+    private var _parentItem as WatchUi.MenuItem;
+
+    function initialize(key as String, parentItem as WatchUi.MenuItem) {
+        Menu2InputDelegate.initialize();
+        _key = key;
+        _parentItem = parentItem;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var hhmm = item.getId() as Number;
+        Application.Properties.setValue(_key, hhmm);
+        _parentItem.setSubLabel(WorkdayFormat.hhmm(hhmm));
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        System.println("---sequence array has been set");
     }
 }
