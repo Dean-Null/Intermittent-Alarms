@@ -60,7 +60,7 @@ class TimeMenu extends WatchUi.Menu2 {
     }
 }
 
-// Activity picker
+// Activity picker, with End day as the last item
 class CategoryMenu extends WatchUi.Menu2 {
 
     function initialize(current as Number) {
@@ -73,6 +73,7 @@ class CategoryMenu extends WatchUi.Menu2 {
             }
             addItem(new WatchUi.MenuItem(constVar.CATEGORY_NAMES[cat], subLabel, cat, null));
         }
+        addItem(new WatchUi.MenuItem(constVar.TXT_END_DAY, null, constVar.ITEM_END_DAY, null));
         setFocus(current);
     }
 }

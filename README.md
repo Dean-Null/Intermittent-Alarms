@@ -37,7 +37,8 @@ Open the Garmin Connect application on your mobile device or navigate to garmin 
 1. Open the app and press Start (top button) or tap the screen to begin the 10 hour day.
 2. Press Start or tap again to choose what you are doing now: Work, Break, Lunch, Travel or Variable.
 3. Answer the prompts as they come. "Yes" switches to the suggested activity.
-4. Hold the bottom button for Settings: prompts on/off, travel times, and End day.
+4. To stop the workday early, choose **End day** at the bottom of the activity list and confirm. It is also in Settings.
+5. Hold the bottom button for Settings: prompts on/off, travel times, and End day.
 
 You can leave the app at any time. The day keeps running, and reopening the app picks up where it left off.
 
@@ -88,7 +89,7 @@ stateDiagram-v2
     Lunch --> Work: Back to work? (after 30m)
     Work --> Travel: Travel home? (15:00)
     Travel --> Variable
-    Variable --> [*]: 10h after start
+    Variable --> [*]: 10h after start, or End day
 ```
 
 ## Definitions

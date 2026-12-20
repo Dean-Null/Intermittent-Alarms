@@ -73,7 +73,18 @@ class SequenceAlertsApp extends Application.AppBase {
         refresh();
     }
 
-    // Ends the day early (from the settings menu)
+    // Asks before ending the day early (from the activity picker or the settings menu)
+    function confirmEndDay() as Void {
+        if (!isActive()) {
+            return;
+        }
+        WatchUi.pushView(
+            new WatchUi.Confirmation(constVar.TXT_CONFIRM_END_DAY),
+            new ConfirmActionDelegate(method(:endDayNow)),
+            WatchUi.SLIDE_UP);
+    }
+
+    // Ends the day early, once confirmed
     function endDayNow() as Void {
         if (!isActive()) {
             return;

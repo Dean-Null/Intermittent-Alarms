@@ -80,6 +80,9 @@ module constVar {
     const ID_TIMER as String = "LabelTimer";
     const ID_CAPTION as String = "LabelCaption";
 
+    // Menu item id of "End day" in the activity picker, where the other ids are categories
+    const ITEM_END_DAY as Number = -1;
+
     // UI text
     const TXT_APP as String = "Workday";
     const TXT_TEN_HOURS as String = "10 hour day";

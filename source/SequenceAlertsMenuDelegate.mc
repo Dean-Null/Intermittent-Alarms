@@ -2,7 +2,7 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Activity picker: switch to the selected category
+// Activity picker: switch to the selected category, or end the day
 class CategoryMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function initialize() {
@@ -10,8 +10,13 @@ class CategoryMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId() as Number;
         WatchUi.popView(WatchUi.SLIDE_DOWN);
-        getWorkdayApp().switchCategory(item.getId() as Number);
+        if (id == constVar.ITEM_END_DAY) {
+            getWorkdayApp().confirmEndDay();
+        } else {
+            getWorkdayApp().switchCategory(id);
+        }
     }
 }
 
@@ -32,10 +37,7 @@ class SequenceAlertsSettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :travelHome) {
             pushTimeMenu(item, constVar.TXT_TRAVEL_HOME, constVar.PROP_TRAVEL_HOME, 13 * 60, 19 * 60);
         } else if (id == :endDay) {
-            WatchUi.pushView(
-                new WatchUi.Confirmation(constVar.TXT_CONFIRM_END_DAY),
-                new ConfirmActionDelegate(app.method(:endDayNow)),
-                WatchUi.SLIDE_UP);
+            app.confirmEndDay();
         } else if (id == :skip) {
             WorkdayRules.debugSkip(900);
             app.tick();
